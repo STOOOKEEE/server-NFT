@@ -30,8 +30,8 @@ const MOOD_CONFIGS = {
     name: 'Sad',
     colors: { primary: '#87CEEB', secondary: '#4169E1' },
     opacity: 0.85,
-    rotation: -5,
-    scale: 0.95,
+    rotation: 0,  // Désactivé pour éviter le problème de coupure
+    scale: 1.0,   // Désactivé pour éviter le problème de coupure
     saturation: 0.7,
     brightness: 0.9
   },
@@ -39,8 +39,8 @@ const MOOD_CONFIGS = {
     name: 'Anger',
     colors: { primary: '#FF6347', secondary: '#DC143C' },
     opacity: 1.0,
-    rotation: 10,
-    scale: 1.05,
+    rotation: 0,  // Désactivé pour éviter le problème de coupure
+    scale: 1.0,   // Désactivé pour éviter le problème de coupure
     saturation: 1.5,
     brightness: 1.1
   },
@@ -48,8 +48,8 @@ const MOOD_CONFIGS = {
     name: 'Fear',
     colors: { primary: '#9370DB', secondary: '#8B4789' },
     opacity: 0.75,
-    rotation: -10,
-    scale: 0.9,
+    rotation: 0,  // Désactivé pour éviter le problème de coupure
+    scale: 1.0,   // Désactivé pour éviter le problème de coupure
     saturation: 0.5,
     brightness: 0.8
   },
@@ -57,8 +57,8 @@ const MOOD_CONFIGS = {
     name: 'Surprise',
     colors: { primary: '#FFB6C1', secondary: '#FF69B4' },
     opacity: 1.0,
-    rotation: 5,
-    scale: 1.1,
+    rotation: 0,  // Désactivé pour éviter le problème de coupure
+    scale: 1.0,   // Désactivé pour éviter le problème de coupure
     saturation: 1.2,
     brightness: 1.3
   },
@@ -67,7 +67,7 @@ const MOOD_CONFIGS = {
     colors: { primary: '#808080', secondary: '#A9A9A9' },
     opacity: 0.7,
     rotation: 0,
-    scale: 0.95,
+    scale: 1.0,
     saturation: 0.3,
     brightness: 0.85
   },
@@ -75,8 +75,8 @@ const MOOD_CONFIGS = {
     name: 'Shame',
     colors: { primary: '#E6E6FA', secondary: '#DDA0DD' },
     opacity: 0.8,
-    rotation: -15,
-    scale: 0.85,
+    rotation: 0,  // Désactivé pour éviter le problème de coupure
+    scale: 1.0,   // Désactivé pour éviter le problème de coupure
     saturation: 0.6,
     brightness: 0.75
   },
@@ -93,8 +93,8 @@ const MOOD_CONFIGS = {
     name: 'Excitement',
     colors: { primary: '#FF1493', secondary: '#FF69B4' },
     opacity: 1.0,
-    rotation: 15,
-    scale: 1.15,
+    rotation: 0,  // Désactivé pour éviter le problème de coupure
+    scale: 1.0,   // Désactivé pour éviter le problème de coupure
     saturation: 1.8,
     brightness: 1.4
   },
@@ -102,8 +102,8 @@ const MOOD_CONFIGS = {
     name: 'Kawaii',
     colors: { primary: '#FFB6DE', secondary: '#FF69B4' },
     opacity: 1.0,
-    rotation: -10,
-    scale: 1.05,
+    rotation: 0,  // Désactivé pour éviter le problème de coupure
+    scale: 1.0,   // Désactivé pour éviter le problème de coupure
     saturation: 1.5,
     brightness: 1.3
   },
@@ -112,7 +112,7 @@ const MOOD_CONFIGS = {
     colors: { primary: '#FFFACD', secondary: '#FFE4B5' },
     opacity: 0.6,
     rotation: 0,
-    scale: 0.95,
+    scale: 1.0,
     saturation: 0.5,
     brightness: 0.8
   },
@@ -120,8 +120,8 @@ const MOOD_CONFIGS = {
     name: 'Mischievous',
     colors: { primary: '#00FF00', secondary: '#32CD32' },
     opacity: 1.0,
-    rotation: 8,
-    scale: 1.0,
+    rotation: 0,  // Désactivé pour éviter le problème de coupure
+    scale: 1.0,   // Désactivé pour éviter le problème de coupure
     saturation: 1.4,
     brightness: 1.2
   }
@@ -141,8 +141,8 @@ function generateMoodSVG(moodIndex, message = '') {
   // 2. Remplacer les couleurs
   modifiedSVG = replaceMoodColors(modifiedSVG, config.colors);
 
-  // 3. Ajouter transformation (rotation + scale)
-  modifiedSVG = addTransformation(modifiedSVG, config.rotation, config.scale);
+  // 3. NE PAS ajouter de transformation pour éviter le problème de cadrage
+  // modifiedSVG = addTransformation(modifiedSVG, config.rotation, config.scale);
 
   // 4. Ajouter le message
   modifiedSVG = addMessageText(modifiedSVG, message, config.colors.primary);
@@ -157,10 +157,7 @@ function generateMoodSVG(moodIndex, message = '') {
  * Appliquer les filtres CSS pour l'humeur
  */
 function applyMoodFilters(svg, config) {
-  const filterStyle = `
-    filter: brightness(${config.brightness}) saturate(${config.saturation});
-    opacity: ${config.opacity};
-  `;
+  const filterStyle = `filter: brightness(${config.brightness}) saturate(${config.saturation}); opacity: ${config.opacity};`;
 
   return svg.replace(
     /<svg([^>]*)>/,
@@ -174,14 +171,11 @@ function applyMoodFilters(svg, config) {
 function replaceMoodColors(svg, colors) {
   let modified = svg;
 
-  // Remplacer les couleurs primaires (chercher les fills courants)
-  // Adaptez ces patterns selon votre SVG réel
-  
-  // Remplacer par la couleur primaire
+  // Remplacer les couleurs primaires
   modified = modified.replace(/#FFD700/g, colors.primary);
   modified = modified.replace(/#FFA500/g, colors.secondary);
   
-  // Ou si vous avez des classes
+  // Si vous avez des classes dans votre SVG
   modified = modified.replace(/class="primary"/g, `style="fill:${colors.primary}"`);
   modified = modified.replace(/class="secondary"/g, `style="fill:${colors.secondary}"`);
 
@@ -190,27 +184,19 @@ function replaceMoodColors(svg, colors) {
 
 /**
  * Ajouter transformation (rotation + scale)
+ * DÉSACTIVÉ - Causait un problème de cadrage
  */
 function addTransformation(svg, rotation, scale) {
-  // Extraire le viewBox
-  const viewBoxMatch = svg.match(/viewBox="([^"]+)"/);
-  if (!viewBoxMatch) return svg;
+  // Ne rien faire si pas de transformation
+  if (rotation === 0 && scale === 1.0) {
+    return svg;
+  }
 
-  const [x, y, w, h] = viewBoxMatch[1].split(' ').map(Number);
-  const cx = x + w / 2;
-  const cy = y + h / 2;
-
-  let modified = svg;
-
-  // Envelopper le contenu avec un groupe transformé
-  modified = modified.replace(
-    /<svg/,
-    `<svg><g transform="translate(${cx}, ${cy}) rotate(${rotation}) scale(${scale}) translate(${-cx}, ${-cy})">`
-  );
-
-  modified = modified.replace('</svg>', '</g></svg>');
-
-  return modified;
+  // Si vous voulez vraiment ajouter des transformations plus tard,
+  // utilisez une approche différente qui ne déplace pas le contenu
+  // hors du viewBox visible
+  
+  return svg;
 }
 
 /**
@@ -222,8 +208,10 @@ function addMessageText(svg, message, color) {
   }
 
   const displayMessage = message.substring(0, 50);
+  
+  // Coordonnées ajustées pour votre SVG (viewBox="0 0 219 247")
   const textElement = `
-    <text x="200" y="350" font-size="14" text-anchor="middle" fill="${color}" font-family="Arial" font-weight="bold">
+    <text x="110" y="230" font-size="14" text-anchor="middle" fill="${color}" font-family="Arial" font-weight="bold">
       "${displayMessage}"
     </text>
   `;
@@ -235,8 +223,9 @@ function addMessageText(svg, message, color) {
  * Ajouter le label de l'humeur
  */
 function addMoodLabel(svg, moodName, color) {
+  // Coordonnées ajustées pour votre SVG (viewBox="0 0 219 247")
   const labelElement = `
-    <text x="200" y="375" font-size="16" text-anchor="middle" fill="${color}" font-family="Arial" font-weight="bold">
+    <text x="110" y="245" font-size="16" text-anchor="middle" fill="${color}" font-family="Arial" font-weight="bold">
       ${moodName}
     </text>
   `;
