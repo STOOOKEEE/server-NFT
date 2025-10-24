@@ -3,6 +3,10 @@ const router = express.Router();
 const NFTMetadata = require('../models/NFTMetadata');
 const { generateMoodSVG, getMoodName } = require('../services/imageGenerator');
 
+// ==========================================
+// ROUTES GET SPÉCIFIQUES EN PREMIER
+// ==========================================
+
 /**
  * GET /api/metadata/:tokenId
  * Retourne les métadonnées complètes du NFT (incluant l'image générée)
@@ -65,6 +69,174 @@ router.get('/metadata/:tokenId', async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 });
+
+/**
+ * GET /api/image/:tokenId
+ * Retourne directement l'image SVG (pour visualisation dans le navigateur)
+ * Utilisez: https://server-nft.onrender.com/api/image/1
+ */
+router.get('/image/:tokenId', async (req, res) => {
+  try {
+    const { tokenId } = req.params;
+
+    // Récupérer les données depuis MongoDB
+    const nft = await NFTMetadata.findOne({ tokenId: parseInt(tokenId) });
+    
+    if (!nft) {
+      return res.status(404).send(`
+        <!DOCTYPE html>
+        <html>
+          <head>
+            <title>NFT Not Found</title>
+            <style>
+              body {
+                font-family: Arial, sans-serif;
+                text-align: center;
+                padding: 50px;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white;
+              }
+              h1 { font-size: 48px; margin-bottom: 20px; }
+              p { font-size: 18px; }
+            </style>
+          </head>
+          <body>
+            <h1>404 - NFT Not Found</h1>
+            <p>NFT with token ID ${tokenId} does not exist.</p>
+            <p>Please check the token ID and try again.</p>
+          </body>
+        </html>
+      `);
+    }
+
+    // Générer l'image SVG
+    const svgImage = generateMoodSVG(nft.mood, nft.message);
+
+    // Retourner le SVG directement (pas en base64)
+    res.setHeader('Content-Type', 'image/svg+xml');
+    res.setHeader('Cache-Control', 'public, max-age=60'); // Cache 1 minute
+    res.send(svgImage);
+
+  } catch (error) {
+    console.error('Error generating image:', error);
+    res.status(500).send(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Server Error</title>
+          <style>
+            body {
+              font-family: Arial, sans-serif;
+              text-align: center;
+              padding: 50px;
+              background: #ff6b6b;
+              color: white;
+            }
+            h1 { font-size: 48px; margin-bottom: 20px; }
+            p { font-size: 18px; }
+          </style>
+        </head>
+        <body>
+          <h1>500 - Server Error</h1>
+          <p>${error.message}</p>
+        </body>
+      </html>
+    `);
+  }
+});
+
+/**
+ * GET /api/nft/:tokenId/history
+ * Retourne l'historique des changements de mood/message
+ * IMPORTANT: Cette route doit être AVANT /nft/:tokenId
+ */
+router.get('/nft/:tokenId/history', async (req, res) => {
+  try {
+    const { tokenId } = req.params;
+
+    const nft = await NFTMetadata.findOne({ tokenId: parseInt(tokenId) });
+    
+    if (!nft) {
+      return res.status(404).json({ error: 'NFT not found' });
+    }
+
+    res.json({
+      success: true,
+      tokenId,
+      currentMood: getMoodName(nft.mood),
+      history: nft.changeHistory.map(h => ({
+        ...h.toObject(),
+        moodName: getMoodName(h.mood)
+      })),
+      totalChanges: nft.changeHistory.length
+    });
+
+  } catch (error) {
+    console.error('Error fetching history:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+/**
+ * GET /api/nft/user/:address
+ * Récupère tous les NFTs possédés par une adresse
+ */
+router.get('/nft/user/:address', async (req, res) => {
+  try {
+    const { address } = req.params;
+
+    const nfts = await NFTMetadata.find({ 
+      owner: address.toLowerCase() 
+    }).sort({ createdAt: -1 });
+
+    res.json({
+      success: true,
+      owner: address,
+      count: nfts.length,
+      nfts: nfts.map(nft => ({
+        ...nft.toObject(),
+        moodName: getMoodName(nft.mood)
+      }))
+    });
+
+  } catch (error) {
+    console.error('Error fetching user NFTs:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+/**
+ * GET /api/nft/:tokenId
+ * Récupère les données complètes d'un NFT (sans générer l'image)
+ * IMPORTANT: Cette route GÉNÉRIQUE doit être EN DERNIER
+ */
+router.get('/nft/:tokenId', async (req, res) => {
+  try {
+    const { tokenId } = req.params;
+
+    const nft = await NFTMetadata.findOne({ tokenId: parseInt(tokenId) });
+    
+    if (!nft) {
+      return res.status(404).json({ error: 'NFT not found' });
+    }
+
+    res.json({
+      success: true,
+      nft: {
+        ...nft.toObject(),
+        moodName: getMoodName(nft.mood)
+      }
+    });
+
+  } catch (error) {
+    console.error('Error fetching NFT:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ==========================================
+// ROUTES POST / PUT
+// ==========================================
 
 /**
  * POST /api/nft/mint
@@ -172,93 +344,6 @@ router.put('/nft/:tokenId', async (req, res) => {
 
   } catch (error) {
     console.error('Error updating NFT:', error);
-    res.status(500).json({ error: error.message });
-  }
-});
-
-/**
- * GET /api/nft/:tokenId
- * Récupère les données complètes d'un NFT (sans générer l'image)
- */
-router.get('/nft/:tokenId', async (req, res) => {
-  try {
-    const { tokenId } = req.params;
-
-    const nft = await NFTMetadata.findOne({ tokenId: parseInt(tokenId) });
-    
-    if (!nft) {
-      return res.status(404).json({ error: 'NFT not found' });
-    }
-
-    res.json({
-      success: true,
-      nft: {
-        ...nft.toObject(),
-        moodName: getMoodName(nft.mood)
-      }
-    });
-
-  } catch (error) {
-    console.error('Error fetching NFT:', error);
-    res.status(500).json({ error: error.message });
-  }
-});
-
-/**
- * GET /api/nft/user/:address
- * Récupère tous les NFTs possédés par une adresse
- */
-router.get('/nft/user/:address', async (req, res) => {
-  try {
-    const { address } = req.params;
-
-    const nfts = await NFTMetadata.find({ 
-      owner: address.toLowerCase() 
-    }).sort({ createdAt: -1 });
-
-    res.json({
-      success: true,
-      owner: address,
-      count: nfts.length,
-      nfts: nfts.map(nft => ({
-        ...nft.toObject(),
-        moodName: getMoodName(nft.mood)
-      }))
-    });
-
-  } catch (error) {
-    console.error('Error fetching user NFTs:', error);
-    res.status(500).json({ error: error.message });
-  }
-});
-
-/**
- * GET /api/nft/:tokenId/history
- * Retourne l'historique des changements de mood/message
- */
-router.get('/nft/:tokenId/history', async (req, res) => {
-  try {
-    const { tokenId } = req.params;
-
-    const nft = await NFTMetadata.findOne({ tokenId: parseInt(tokenId) });
-    
-    if (!nft) {
-      return res.status(404).json({ error: 'NFT not found' });
-    }
-
-    res.json({
-      success: true,
-      tokenId,
-      currentMood: getMoodName(nft.mood),
-      history: nft.changeHistory.map(h => ({
-        ...h.toObject(),
-        moodName: getMoodName(h.mood)
-      })),
-      totalChanges: nft.changeHistory.length
-    });
-
-  } catch (error) {
-    console.error('Error fetching history:', error);
     res.status(500).json({ error: error.message });
   }
 });
