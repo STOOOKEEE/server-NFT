@@ -110,3 +110,4 @@ NFT/
 - Le serveur génère dynamiquement des images SVG pour chaque NFT
 - Les métadonnées sont compatibles ERC-721
 - Les images sont encodées en base64 pour être embarquées directement
+vauobvaavbjsoabvo
